@@ -1,0 +1,45 @@
+# ─── 隐私 / 安全（PRD 模块"安全规范"，第一优先级）───
+# API keys / 环境变量
+.env
+*.env
+!.env.example
+
+# 持仓数据库（含 shares / cost_basis，属隐私，严禁推远程）
+data/*.db
+*.db
+*.sqlite
+*.sqlite3
+
+# 历史报告（本地保留，不入库）
+reports/
+
+# 早报草稿（含 ticker = 暴露持仓，且含新闻原文，仅本地）
+data/brief_draft_*.json
+
+# 真实 watchlist（含持股数与成本价 —— PRD 示例遗漏，此处加固）
+# 仅提交 config/watchlist.example.json 模板
+config/watchlist.json
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.Python
+build/
+dist/
+*.egg-info/
+
+# ─── 编辑器 / 系统 ───
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ─── Claude Code 本地设置（含本地路径，仅本地；保留 .claude/commands/）───
+.claude/settings.local.json
+
+# 运行日志（含 ticker 等，仅本地）
+logs/

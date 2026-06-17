@@ -1,0 +1,40 @@
+{
+  "holdings": [
+    {
+      "ticker": "AAPL",
+      "shares": 100,
+      "cost_basis": 150.0,
+      "notes": "长期持有，做 covered call"
+    },
+    {
+      "ticker": "NVDA",
+      "shares": 30,
+      "cost_basis": null,
+      "notes": "核心仓，关注 AI 算力需求"
+    }
+  ],
+  "watchlist": [
+    { "ticker": "AVGO", "notes": "只盯不持有，做轻量隔夜扫描（不给倾向/信心）" },
+    { "ticker": "TSM", "notes": null }
+  ],
+  "themes": [
+    {
+      "name": "AI 算力",
+      "keywords": ["AI chip", "data center", "GPU demand", "算力"],
+      "watch_tickers": ["NVDA", "AMD", "AVGO"]
+    },
+    {
+      "name": "商业航天",
+      "keywords": ["commercial space", "satellite", "launch", "商业航天"],
+      "watch_tickers": ["RKLB"]
+    }
+  ],
+  "settings": {
+    "brief_time": "07:30 ET",
+    "verbosity": "standard",
+    "explain_terms": true,
+    "delivery": "file",
+    "email": null,
+    "confidence_mode": true
+  }
+}

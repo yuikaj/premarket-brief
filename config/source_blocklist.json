@@ -1,0 +1,19 @@
+{
+  "_comment": "来源域名管控（防止抓到小报/不实信息）。写主域即可，子域自动匹配（如 example.com 同时挡 www.example.com）。自行增删。",
+  "_blocked_说明": "blocked：直接拒绝渲染。报告里只要引用了这些域名，--render 会报错退出。放确定不想要的小报/内容农场/股票推票站。",
+  "_low_trust_说明": "low_trust：允许引用，但报告里该来源会标注『⚠ 低可信源，请自行核实』。放可看但需存疑的源。",
+  "_trusted_说明": "trusted：命中则标注『✓ 可信源』正向徽章（一线媒体/官方）。不在名单≠被拒，只是没有这个加分；未知源仍靠回链核验背书。",
+  "blocked": [],
+  "low_trust": [],
+  "trusted": [
+    "sec.gov",
+    "reuters.com",
+    "bloomberg.com",
+    "apnews.com",
+    "wsj.com",
+    "cnbc.com",
+    "ft.com",
+    "barrons.com",
+    "nasdaq.com"
+  ]
+}

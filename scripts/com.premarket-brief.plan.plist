@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.premarket-brief.plan</string>
+
+  <!-- 每个工作日早上跑备料脚本（周末由 launchd 的 Weekday 过滤，假日由脚本内交易日判断过滤） -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/jian227/premarket-brief/scripts/run_plan.sh</string>
+  </array>
+
+  <!-- 触发时间：本机本地时间 06:00（PST，美股 6:30 PST 开盘前 30 分钟），周一至周五。
+       换时间：改下面的 Hour/Minute，然后重新 launchctl unload + load 本 plist。 -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+
+  <key>StandardOutPath</key>
+  <string>/Users/jian227/premarket-brief/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/jian227/premarket-brief/logs/launchd.err.log</string>
+</dict>
+</plist>
