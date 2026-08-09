@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.premarket-brief.brief</string>
+
+    <!-- 每个交易日 08:50（本地/PT，开盘后约 2h20m）跑完整 /brief，无头 claude -p。
+         路径一律用真实路径 ~/premarket-brief（非保护目录），绝不走 Documents symlink，
+         否则 launchd 解析 symlink 时仍遍历 Documents、被 TCC 拦（实测退出码 78）。 -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/jian227/premarket-brief/scripts/run_brief.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/jian227/premarket-brief</string>
+
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>50</integer></dict>
+    </array>
+
+    <key>StandardOutPath</key>
+    <string>/Users/jian227/premarket-brief/logs/launchd_brief.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/jian227/premarket-brief/logs/launchd_brief.err.log</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+</dict>
+</plist>
