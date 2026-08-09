@@ -31,6 +31,7 @@ from config_loader import load_watchlist  # noqa: E402
 from db import get_connection, init_db  # noqa: E402
 from edgar import earnings_for_ticker  # noqa: E402
 from news_cache import recent_for_subject  # noqa: E402
+from quotes import SOURCE_LABEL, SOURCE_URL, fetch_quotes  # noqa: E402
 from report import save_report  # noqa: E402
 from trading_calendar import next_trading_day, reason_not_trading  # noqa: E402
 
@@ -69,6 +70,27 @@ def cmd_plan(report_date: str, force: bool = False) -> None:
     print(f"📋 早报研究清单 · {report_date}")
     print(f"   交付：HTML+MD | 详略：{wl.settings.verbosity} | 术语解释：{wl.settings.explain_terms}\n")
 
+    # 盘中行情（开盘以来涨跌）——真数字来自 CNBC，注入草稿供渲染；Claude 不改这块。
+    # 在 8:50 跑时已开盘 2h20m，open 为真实今开；盘前/未开盘则 open=0、视为暂缺。
+    _all_tickers = [h.ticker for h in wl.holdings] + [w.ticker for w in wl.watchlist]
+    quote_map = fetch_quotes(_all_tickers)
+
+    def _intraday(ticker: str) -> dict | None:
+        q = quote_map.get(ticker.upper())
+        if not q:
+            return None
+        return {
+            "open": q["open"], "last": q["last"], "pct": q["pct"],
+            "high": q.get("high"), "low": q.get("low"), "asof": q["asof"],
+            "source": SOURCE_LABEL, "source_url": SOURCE_URL,
+        }
+
+    def _intraday_line(ticker: str) -> str:
+        q = quote_map.get(ticker.upper())
+        if q and q.get("pct") is not None:
+            return f"   📈 开盘以来 {q['pct']:+.2f}%（开 {q['open']:.2f} → 现 {q['last']:.2f}，截至 {q['asof']}）"
+        return "   📈 盘中数据暂缺（盘前/未开盘或源不可用）"
+
     def _show_cache(conn, subject: str) -> None:
         cached = recent_for_subject(conn, subject, limit=10)
         if cached:
@@ -83,12 +105,14 @@ def cmd_plan(report_date: str, force: bool = False) -> None:
         print("── 持仓 ──")
         for h in wl.holdings:
             print(f"▸ {h.ticker}" + (f"  ｜备注：{h.notes}" if h.notes else ""))
+            print(_intraday_line(h.ticker))
             _show_cache(conn, h.ticker)
             print()
             skeleton_holdings.append(
                 {
                     "ticker": h.ticker,
                     "price_change": "",
+                    "intraday": _intraday(h.ticker),
                     "overnight": "",
                     "watch": "",
                     "stance": {"direction": "", "confidence": "", "basis": "", "counter": ""},
@@ -100,9 +124,12 @@ def cmd_plan(report_date: str, force: bool = False) -> None:
         skeleton_watchlist = []
         for w in wl.watchlist:
             print(f"▸ {w.ticker}" + (f"  ｜备注：{w.notes}" if w.notes else ""))
+            print(_intraday_line(w.ticker))
             _show_cache(conn, w.ticker)
             print()
-            skeleton_watchlist.append({"ticker": w.ticker, "overnight": "", "sources": []})
+            skeleton_watchlist.append(
+                {"ticker": w.ticker, "intraday": _intraday(w.ticker), "overnight": "", "sources": []}
+            )
 
         print("── 关注板块 ──")
         for t in wl.themes:

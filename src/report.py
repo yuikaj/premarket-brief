@@ -93,6 +93,30 @@ def _md_source_lines(sources: list) -> list[str]:
     return out
 
 
+def _intraday_oneliner(item: dict) -> str:
+    """把某只股票的 intraday（开盘以来）结构化数据格式化成一句话；无数据返回空串。
+    数字来自 CNBC（--plan 注入），非 LLM 撰写。"""
+    iv = item.get("intraday")
+    if not iv or iv.get("pct") is None or not iv.get("open"):
+        return ""
+    s = f"{iv['pct']:+.2f}%（开 {iv['open']:.2f} → 现 {iv['last']:.2f}"
+    if iv.get("asof"):
+        s += f"，截至 {iv['asof']}"
+    if iv.get("source"):
+        s += f" · {iv['source']}"
+    return s + "）"
+
+
+def _intraday_snapshot(items: list) -> str:
+    """一行紧凑：T1 +x.x% · T2 -y.y% …（仅含有盘中数据的）。"""
+    parts = []
+    for it in items or []:
+        iv = it.get("intraday")
+        if iv and iv.get("pct") is not None:
+            parts.append(f"{it.get('ticker', '')} {iv['pct']:+.1f}%")
+    return " · ".join(parts)
+
+
 def render_markdown(
     draft: dict, explain_terms: bool = True, confidence_mode: bool = True
 ) -> str:
@@ -118,6 +142,9 @@ def render_markdown(
         if h.get("price_change"):
             head += f"  [昨日 {h['price_change']}]"
         lines.append(head)
+        iv = _intraday_oneliner(h)
+        if iv:
+            lines.append(f"  · 开盘以来：{iv}")
         lines.append(f"  · 隔夜动态：{h.get('overnight', '（暂无相关动态）')}")
         if h.get("watch"):
             lines.append(f"  · 需留意：{h['watch']}")
@@ -139,11 +166,18 @@ def render_markdown(
         if active:
             for w in active:
                 lines.append(f"▸ {w['ticker']}")
+                ivw = _intraday_oneliner(w)
+                if ivw:
+                    lines.append(f"  · 开盘以来：{ivw}")
                 lines.append(f"  · 隔夜动态：{w['overnight']}")
                 lines += _md_source_lines(w.get("sources", []))
             lines.append("")
         else:
-            lines.append("今晨关注列表无显著动态。")
+            lines.append("今晨关注列表无显著新闻动态。")
+            lines.append("")
+        snap = _intraday_snapshot(watchlist)
+        if snap:
+            lines.append(f"开盘以来一览（全部关注）：{snap}")
             lines.append("")
 
     # 四、关注板块
@@ -325,6 +359,23 @@ def _html_stance(stance: dict) -> list[str]:
     ]
 
 
+def _html_intraday(item: dict) -> str:
+    """持仓/关注卡片里的「开盘以来」行（涨绿跌红）；无数据返回空串。
+    数字来自 CNBC（--plan 注入），非 LLM 撰写。"""
+    iv = item.get("intraday")
+    if not iv or iv.get("pct") is None or not iv.get("open"):
+        return ""
+    pct = iv["pct"]
+    color = "#0a8a0a" if pct > 0 else ("#c00" if pct < 0 else "#666")
+    asof = f"，截至 {_esc(iv['asof'])}" if iv.get("asof") else ""
+    src = f" · {_esc(iv['source'])}" if iv.get("source") else ""
+    return (
+        '<div class="row"><span class="label">开盘以来：</span>'
+        f'<span style="color:{color};font-weight:700">{pct:+.2f}%</span>'
+        f'（开 {iv["open"]:.2f} → 现 {iv["last"]:.2f}{asof}{src}）</div>'
+    )
+
+
 def _build_nav(draft: dict, explain_terms: bool) -> str:
     """根据实际存在的节，生成置顶跳转条（只列出会渲染的节）。"""
     glossary = draft.get("glossary", [])
@@ -384,6 +435,9 @@ def render_html(
             else ""
         )
         parts.append(f'<div><span class="ticker">{_esc(h["ticker"])}</span>{chg}</div>')
+        iv_row = _html_intraday(h)
+        if iv_row:
+            parts.append(iv_row)
         parts.append(
             f'<div class="row"><span class="label">隔夜动态：</span>'
             f'{_esc(h.get("overnight", "（暂无相关动态）"))}</div>'
@@ -408,6 +462,9 @@ def render_html(
             for w in active:
                 parts.append('<div class="holding watch">')
                 parts.append(f'<div><span class="ticker">{_esc(w["ticker"])}</span></div>')
+                iv_row = _html_intraday(w)
+                if iv_row:
+                    parts.append(iv_row)
                 parts.append(
                     f'<div class="row"><span class="label">隔夜动态：</span>'
                     f'{_esc(w["overnight"])}</div>'
@@ -415,7 +472,12 @@ def render_html(
                 parts += _html_sources(w.get("sources", []))
                 parts.append("</div>")
         else:
-            parts.append("<p>今晨关注列表无显著动态。</p>")
+            parts.append("<p>今晨关注列表无显著新闻动态。</p>")
+        snap = _intraday_snapshot(watchlist)
+        if snap:
+            parts.append(
+                f'<p class="intraday-snap"><b>开盘以来一览（全部关注）：</b>{_esc(snap)}</p>'
+            )
 
     # 四、关注板块
     themes = draft.get("themes", [])
